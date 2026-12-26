@@ -12,13 +12,14 @@
  * - Progress: each linked child's saved record is sent when it changes (at start, every minute, and when the app is
  *   hidden). It only reads the app's saved data; it never writes to it.
  * - Usage time: minutes in use per day for each child (speech-usage-v1), sent with the progress as _usage.
+ * - Who did each session: _by marks sessions done with the therapist mode open as the therapist's (see markSessions).
  * - The cloud button sits next to «Intervention plan» and shows only while the therapist switch is open. */
 ((root) => {
     'use strict';
     const VERSION = '13.4.0', BASE = `https://www.gstatic.com/firebasejs/${VERSION}/`;
     const CONFIG = { apiKey: 'AIzaSyCkKI0KqGy6EeJRkRsR2T71VvT5waraDeY', authDomain: 'speech-clinic.firebaseapp.com', projectId: 'speech-clinic',
         storageBucket: 'speech-clinic.firebasestorage.app', messagingSenderId: '81493283329', appId: '1:81493283329:web:eaefcee2183ca173342600' };
-    const APPS = { voc: 'vocabulary-builder-v1', senb: 'sentences-builder-v1', taffaha: 'syllables-builder-v1', follow: 'follow-direction-children-v1', arabicsounds: 'arabicsounds-children-v1', 'auditory-rehabilitation': 'auditory-rehabilitation-children-v1', articulation: 'articulation-children-v1', 'english-artic': 'english-artic-children-v1' };
+    const APPS = { voc: 'vocabulary-builder-v1', senb: 'sentences-builder-v1', taffaha: 'syllables-builder-v1', follow: 'follow-direction-children-v1', arabicsounds: 'arabicsounds-children-v1', 'auditory-rehabilitation': 'auditory-rehabilitation-children-v1', aural: 'aural-rehabilitation-children-v1', articulation: 'articulation-children-v1', 'english-artic': 'english-artic-children-v1', bw: 'before-word-children-v1', fluency: 'fluency-children-v1', songs: 'songs-children-v1' };
     const HOME = root.document?.currentScript?.dataset.app || '', KEY = APPS[HOME];
     const STATE_KEY = 'speech-sync-state-v1', MAP_KEY = 'speech-sync-map-v1', SENT_KEY = 'speech-sync-sent-v1', PENDING_KEY = 'speech-sync-pending-v1';
     const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -53,7 +54,10 @@
                 : (await Promise.all((sync.device.children || []).map(id => store.getDoc(store.doc(db, 'children', id))))).filter(entry => entry.exists());
         }
         const all = list.map(entry => ({ id: entry.id, ...entry.data() }));
+        root.SuiteChild?.learn(all); // boy or girl and the date of birth, chosen on the clinic board, for every app on this device
         root.SpeechEntry?.refresh?.(all);
+        // 2026-12-01: keep each clinic child's birth date on this device (the road map's daily training uses the age).
+        try { const births = {}; for (const child of all) if (child.birth) births[child.id] = child.birth; localStorage.setItem('speech-child-birth-v1', JSON.stringify(births)); } catch {}
         sync.children = all.filter(child => !child.removed && (child.apps || []).includes(HOME));
         return sync.children;
     }
@@ -91,11 +95,42 @@
 
     // ---- Sending progress ----
     const hash = text => { let h = 5381; for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + text.length; };
+    // ---- Who did each session (2026-11-30) ----
+    // A session first seen while the therapist mode is open on this device (the 013 switch in any app, or the
+    // therapist bar of the start screen) is the therapist's; otherwise it is the parents'. Sessions already there
+    // when a child is first seen stay unmarked (the report falls back to the device's role). Sent as _by: { key: role }.
+    const BY_KEY = 'speech-sync-by-v1';
+    const sessionKey = item => item && typeof item === 'object' ? String(item.id ?? item.started ?? item.startedAt ?? item.date ?? item.at ?? '') : '';
+    function sessionsIn(value, depth = 0, out = []) {
+        if (!value || typeof value !== 'object' || depth > 3) return out;
+        for (const [key, inner] of Object.entries(value)) {
+            if (key === 'sessions' && Array.isArray(inner)) inner.forEach(item => { const k = sessionKey(item); if (k) out.push(k); });
+            else if (inner && typeof inner === 'object' && !Array.isArray(inner)) sessionsIn(inner, depth + 1, out);
+        }
+        return out;
+    }
+    function therapistOpen() {
+        if (read('speech-entry-v1', null)?.mode === 'therapist') return true;
+        try { for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); if (/-therapist(-v\d+)?$/.test(key) && key !== 'speech-dashboard-therapist' && !/^(0|false|null|off|)$/.test(localStorage.getItem(key) || '')) return true; } } catch {}
+        return false;
+    }
+    function markSessions(tag, child) {
+        const all = read(BY_KEY, {}), seen = all[tag], keys = sessionsIn(child);
+        if (!seen) { all[tag] = { known: keys, by: {} }; write(BY_KEY, all); return {}; }
+        const known = new Set(seen.known), role = therapistOpen() || !sync.user?.isAnonymous ? 'therapist' : 'parents';
+        let changed = false; for (const k of keys) if (!known.has(k)) { known.add(k); seen.by[k] = role; changed = true; }
+        if (changed) { seen.known = [...known].slice(-3000); write(BY_KEY, all); }
+        return seen.by;
+    }
+    if (root.document) setInterval(() => { try { for (const [localId] of Object.entries(link())) { const child = localChildren().find(entry => entry.id === localId); if (child) markSessions(`${HOME}:${localId}`, child); } } catch {} }, 20000);
+    // The last message the therapist sent home from this app (SuiteChild.sentHome); the parents' board shows it.
+    const homeNote = localId => !root.SuiteChild?.family && read('speech-home-note-v1', {})[HOME]?.[localId] || null;
     async function send() {
         const { store, db } = await load(), mine = link(), sent = read(SENT_KEY, {}), local = localChildren(), s = state() || {};
         for (const [localId, childId] of Object.entries(mine)) {
             const child = local.find(entry => entry.id === localId); if (!child) continue;
-            const usage = usageOf(localId), data = JSON.stringify(usage ? { ...child, _usage: usage } : child), tag = `${HOME}:${localId}`, h = hash(data);
+            const by = markSessions(`${HOME}:${localId}`, child), extra = { ...(usageOf(localId) ? { _usage: usageOf(localId) } : {}), ...(Object.keys(by).length ? { _by: by } : {}), ...(homeNote(localId) ? { homeNote: homeNote(localId) } : {}) };
+            const data = JSON.stringify(Object.keys(extra).length ? { ...child, ...extra } : child), tag = `${HOME}:${localId}`, h = hash(data);
             if (sent[tag] === h) continue;
             if (data.length > 900000) { sync.error = `${child.name}’s record is too big to send.`; continue; }
             await store.setDoc(store.doc(db, 'children', childId, 'records', `${HOME}_${sync.user.uid}`),
@@ -226,6 +261,10 @@
     }
     function extend(host) {
         host.querySelectorAll('[data-clinic-child]').forEach(row => row.remove());
+        // 2026-11-30: with the therapist switch open, every clinic child for this app shows here by itself. A device
+        // not signed in yet gets one row to sign in with the clinic account; after that the list fills itself.
+        if (!state() && therapistOpen() && read('speech-entry-v1', null)?.mode !== 'parent') { signInRow(host); return; }
+        if (state() && therapistOpen() && Date.now() - (sync.tried || 0) > 20000) { sync.tried = Date.now(); setTimeout(run, 0); }
         const list = state() ? waiting() : []; if (!list.length) return;
         style();
         const grid = host.querySelector('.suite-account-grid'); if (!grid) return;
@@ -239,6 +278,23 @@
             item.append(face, select); grid.append(item);
         }
         grid.hidden = false;
+        const empty = host.querySelector('.suite-account-empty'); if (empty) empty.hidden = true;
+    }
+
+    function signInRow(host) {
+        style();
+        const grid = host.querySelector('.suite-account-grid'); if (!grid) return;
+        const item = document.createElement('div'); item.className = 'suite-account-row'; item.setAttribute('role', 'listitem'); item.dataset.clinicChild = 'sign-in';
+        const face = document.createElement('span'); face.className = 'suite-account-avatar-button speech-sync-face'; face.innerHTML = ICONS.cloud; face.setAttribute('aria-hidden', 'true');
+        const go = document.createElement('button'); go.type = 'button'; go.className = 'suite-account-select';
+        go.innerHTML = `<span class="suite-account-text"><span class="suite-account-name">Show the clinic’s children</span><span class="suite-account-meta">${escape(sync.error || 'Sign in with the clinic account once on this device')}</span></span>`;
+        go.onclick = async () => {
+            go.disabled = true; go.querySelector('.suite-account-meta').textContent = 'Signing in…'; sync.error = '';
+            try { if (await signInOwner()) await run(); }
+            catch (error) { sync.error = String(error?.code || '').includes('closed-by-user') ? '' : 'Could not sign in. Check the connection and try again.'; }
+            go.disabled = false; paint();
+        };
+        item.append(face, go); grid.prepend(item); grid.hidden = false;
         const empty = host.querySelector('.suite-account-empty'); if (empty) empty.hidden = true;
     }
 
@@ -296,7 +352,7 @@
             new MutationObserver(() => { b.hidden = plan.hidden; }).observe(plan, { attributes: true, attributeFilter: ['hidden'] });
             plan.after(b); paint();
         }
-        document.querySelectorAll('.suite-account-browser').forEach(host => { if (!host.querySelector('[data-clinic-child]') && state() && waiting().length) extend(host); });
+        document.querySelectorAll('.suite-account-browser').forEach(host => { if (!host.querySelector('[data-clinic-child]') && (state() ? waiting().length : therapistOpen())) extend(host); });
     }
     function init() {
         if (root.SuiteAccounts) root.SuiteAccounts.extend = extend;
@@ -306,7 +362,7 @@
         setInterval(tick, 15000);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') run(); });
     }
-    root.SpeechSync = { run, join, joinChild, signInOwner, signOutOwner, detect, parentKey, expect, disconnect, state, link, waiting, sync };
+    root.SpeechSync = { run, join, joinChild, signInOwner, signOutOwner, detect, parentKey, expect, disconnect, state, link, waiting, sync, load };
     if (typeof document === 'undefined') return;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })(globalThis);

@@ -11,6 +11,12 @@
  * - Each child's account is valid until a date the therapist chooses on the reports page (3, 6, 9 or 12 months).
  *   After it, the app shows the start screen with «انتهت مدة حساب الطفل» until the therapist renews it; the new date
  *   reaches the device the next time it is online.
+ * - A personal link from the reports page («مشاركة مع الأهل») fills in the name and number and signs in by itself.
+ * - «عيادتي» (the therapist's clinic app, 2026-12-21): the therapist picks a child there once; in therapist mode every
+ *   app then opens on that child (shared storage on this site, or #hub=<name>&at=<time>&apps=<ids> on the app's address
+ *   when the app runs on its own). The child must be turned on for the app; a later switch inside the app still works.
+ * - A family's device (2026-12-26, assets/suite-child.js): after parents signed in on it, and inside «لوحة طفلي», the
+ *   start screen has no «المعالج» button, and the apps show nothing of the therapist. 013 in the number box still works.
  * - This keeps parents to their own child and strangers away from children's data; it is not a security system
  *   (the code is public and there is no server of our own). */
 ((root) => {
@@ -35,13 +41,23 @@
 .speech-entry h1{margin:4px 0 8px;font-size:26px}
 .speech-entry input{width:100%;box-sizing:border-box;min-height:56px;padding:10px 16px;border:2px solid #dbe7ee;border-radius:18px;background:#fff;color:inherit;font:inherit;font-size:19px;text-align:center}
 .speech-entry input[data-number]{direction:ltr;letter-spacing:.2em;font-weight:800}
+.speech-entry input[data-number]:placeholder-shown{direction:rtl;letter-spacing:normal;font-weight:400}
 .speech-entry input:focus{outline:none;border-color:#0284c7;box-shadow:0 0 0 4px #0284c726}
 .speech-entry button{min-height:56px;border:0;border-radius:18px;font:inherit;font-size:19px;font-weight:800;cursor:pointer}
 .speech-entry [data-enter]{background:#0284c7;color:#fff}.speech-entry [data-enter]:disabled{opacity:.6}
 .speech-entry [data-therapist]{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#18394b;border:2px solid #dbe7ee}.speech-entry [data-therapist] svg{width:22px;height:22px}
 .speech-entry [role=alert]{min-height:1.5em;margin:0;color:#b42318;font-weight:700}
 .speech-entry small{color:#587082;line-height:1.6}
+.speech-entry .speech-entry-hello{margin:-6px 0 4px;font-size:18px;line-height:1.7;color:#35566b}
+.speech-entry [data-therapist]{min-height:48px;margin:6px auto 0;padding:0 20px;font-size:16px;border-radius:999px}
+.speech-entry [data-therapist-box]{display:grid;gap:10px;padding:14px;border-radius:20px;background:#fff;border:2px dashed #cfe0ea}
+.speech-entry [data-therapist-box][hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){.speech-entry form>*{animation:speech-entry-up .45s cubic-bezier(.2,.8,.3,1) both}.speech-entry form>:nth-child(2){animation-delay:.06s}.speech-entry form>:nth-child(3){animation-delay:.12s}.speech-entry form>:nth-child(4){animation-delay:.18s}.speech-entry form>:nth-child(5){animation-delay:.24s}.speech-entry form>:nth-child(n+6){animation-delay:.3s}.speech-entry-logo{animation:speech-entry-pop .6s cubic-bezier(.2,.9,.3,1.3) both!important}}
+@keyframes speech-entry-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes speech-entry-pop{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
 .speech-entry :focus-visible{outline:3px solid #0284c780;outline-offset:2px}
+/* 2026-12-01: children come only from the reports page (+): no add row in any app's accounts window. */
+form:has(.account-add-row){display:none!important}
 body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.speech-parent .suite-account-tools,body.speech-parent .speech-sync-section{display:none!important}`;
     function style() { if (document.getElementById('speech-entry-style')) return; const tag = document.createElement('style'); tag.id = 'speech-entry-style'; tag.textContent = CSS; document.head.append(tag); }
     const logo = () => document.querySelector('header img, .brand img, img[src*="logo"]')?.src || document.querySelector('link[rel="apple-touch-icon"], link[rel="icon"]')?.href || '';
@@ -49,6 +65,9 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
 
     // ---- The locked screen ----
     let screen;
+    const asTherapist = () => { write({ mode: 'therapist' }); root.SuiteChild?.check(); unlock(); };
+    // Parents never see a therapist button: not on a device they signed in on, and not inside their board.
+    const familyDevice = () => { try { return !!root.SuiteChild?.family || root.top !== root || !!localStorage.getItem('speech-entry-link-v1'); } catch { return true; } };
     function lock(message = '') {
         style();
         // A modal window, so it sits above the app's own windows; Escape cannot close it.
@@ -56,16 +75,24 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         screen.addEventListener('cancel', event => event.preventDefault());
         const src = logo();
         screen.innerHTML = `<form novalidate>${src ? `<img class="speech-entry-logo" src="${src}" alt="">` : ''}<h1 id="speech-entry-title">${title()}</h1>
+            <p class="speech-entry-hello">Welcome! Type the child’s name and number as the therapist sent them.</p>
             <input data-name autocomplete="off" maxlength="60" placeholder="Child’s name" aria-label="Child’s name" dir="auto">
             <input data-number inputmode="numeric" autocomplete="off" maxlength="7" placeholder="Child number" aria-label="Child number">
             <button type="submit" data-enter>Enter</button>
             <p role="alert">${message}</p>
-            <button type="button" data-therapist>${LOCK}Therapist</button>
-            <small>The name and number come from the therapist.</small></form>`;
+            ${familyDevice() ? '' : `<button type="button" data-therapist aria-expanded="false">${LOCK}Therapist</button>
+            <div data-therapist-box hidden><input data-key type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Therapist code" aria-label="Therapist code"></div>`}</form>`;
         document.body.append(screen); closeOthers(); screen.showModal();
         const form = screen.querySelector('form'), alert = screen.querySelector('[role=alert]'), enter = screen.querySelector('[data-enter]');
         const number = screen.querySelector('[data-number]');
-        number.oninput = () => { const d = digits(number.value).slice(0, 6); number.value = d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d; };
+        number.oninput = () => {
+            // Only two bars (2026-11-30): the therapist types 013 in the number bar to open everything.
+            if (digits(number.value) === CODE) { asTherapist(); return; }
+            const d = digits(number.value).slice(0, 6); number.value = d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d; };
+        // 2026-12-01: a separate «المعالج» button opens a small box for 013 (013 in the number bar still works).
+        const therapistButton = screen.querySelector('[data-therapist]'), therapistBox = screen.querySelector('[data-therapist-box]'), key = screen.querySelector('[data-key]');
+        if (therapistButton) therapistButton.onclick = () => { therapistBox.hidden = !therapistBox.hidden; therapistButton.setAttribute('aria-expanded', String(!therapistBox.hidden)); if (!therapistBox.hidden) key.focus(); };
+        if (key) key.oninput = () => { if (digits(key.value) === CODE) asTherapist(); else if (digits(key.value).length >= 3) { alert.textContent = 'Wrong code.'; key.value = ''; } };
         form.onsubmit = async event => {
             event.preventDefault(); alert.textContent = '';
             const name = screen.querySelector('[data-name]').value.trim(), code = digits(number.value);
@@ -77,25 +104,52 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
                 const child = await root.SpeechSync.joinChild(name, code);
                 if (!(child.apps || []).includes(HOME)) throw Error('This child is not added to this app yet. Ask the therapist to add them.');
                 if (expired(child)) throw Error(ENDED);
-                write({ mode: 'parent', child: { id: child.id, name: child.name, code: child.code, apps: child.apps || [], until: child.until || null } });
+                write({ mode: 'parent', child: { id: child.id, name: child.name, code: child.code, apps: child.apps || [], until: child.until || null, gender: child.gender || '', birth: child.birth || '', group: child.group || '' } });
+                root.SuiteChild?.learn([child]); root.SuiteChild?.check();
                 try { sessionStorage.setItem(WELCOME_KEY, '1'); } catch {}
                 open(true);
             } catch (error) { alert.textContent = /^(This|The|No|Could|Check|Wrong) /.test(error?.message || '') ? error.message : 'The name or number is not right.'; enter.disabled = false; enter.textContent = 'Enter'; }
         };
-        // The therapist bar turns into the 013 box.
-        screen.querySelector('[data-therapist]').onclick = event => {
-            const bar = event.currentTarget, box = document.createElement('input');
-            box.type = 'password'; box.inputMode = 'numeric'; box.autocomplete = 'off'; box.maxLength = 8; box.placeholder = 'Therapist code'; box.setAttribute('aria-label', 'Therapist code');
-            bar.replaceWith(box); box.focus();
-            box.oninput = () => { if (digits(box.value) === CODE) { write({ mode: 'therapist' }); unlock(); } };
-            box.onkeydown = key => { if (key.key === 'Enter') { key.preventDefault(); if (digits(box.value) !== CODE) { alert.textContent = 'Wrong therapist code.'; box.select(); } } };
-        };
         screen.querySelector('[data-name]').focus();
+        // The parent's personal link (saved by the «تطبيقاتي» page, or #c=&n= on this app's own address): fill in the
+        // name and number and sign in by itself, once per visit. If it fails, the message shows and they can type.
+        let link = null; try { link = JSON.parse(localStorage.getItem('speech-entry-link-v1')); } catch {}
+        const own = new URLSearchParams(location.hash.slice(1));
+        if (/^\d{6}$/.test(own.get('c') || '') && own.get('n')) { link = { code: own.get('c'), name: own.get('n').slice(0, 60) }; history.replaceState(null, '', location.pathname + location.search); }
+        if (link?.name && validCode(link.code) && !sessionStorage.getItem('speech-entry-auto')) {
+            sessionStorage.setItem('speech-entry-auto', '1');
+            screen.querySelector('[data-name]').value = link.name; number.value = link.code.slice(0, 3) + '-' + link.code.slice(3);
+            form.requestSubmit();
+        }
     }
     // While locked, any other window the app opens (e.g. «حسابات الأطفال» on first start) is closed again.
     function closeOthers() { document.querySelectorAll('dialog[open]').forEach(other => { if (other !== screen) other.close(); }); }
     new MutationObserver(() => { if (screen?.isConnected) closeOthers(); }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
-    function unlock() { screen?.close(); screen?.remove(); screen = null; }
+    function unlock() { screen?.close(); screen?.remove(); screen = null; if (read()?.mode === 'therapist') followHub(); }
+
+    // ---- «عيادتي»: open the child the therapist chose there ----
+    const HUB_KEY = 'speech-hub-child-v1';
+    function hubChoice() {
+        const own = new URLSearchParams(location.hash.slice(1));
+        if (own.get('hub')) {
+            const choice = { name: own.get('hub').slice(0, 60), at: Number(own.get('at')) || Date.now(), apps: own.has('apps') ? own.get('apps').split(',').filter(Boolean) : null };
+            try { localStorage.setItem(HUB_KEY, JSON.stringify(choice)); } catch {}
+            history.replaceState(null, '', location.pathname + location.search);
+        }
+        try { const choice = JSON.parse(localStorage.getItem(HUB_KEY)); return choice?.name ? choice : null; } catch { return null; }
+    }
+    function followHub() {
+        const choice = hubChoice(), P = progress(), seen = 'speech-hub-seen-' + HOME;
+        if (!choice || !P?.signIn) return;
+        let last = null; try { last = localStorage.getItem(seen); } catch {}
+        if (last === String(choice.at)) { sessionStorage.removeItem('speech-entry-reloaded'); return; }
+        try { localStorage.setItem(seen, String(choice.at)); } catch {}
+        if (choice.apps && !choice.apps.includes(HOME)) return;
+        if (normalizeName(P.active?.()?.name) === normalizeName(choice.name)) return;
+        P.signIn(choice.name);
+        // Reload once so every screen shows the child (same guard as the parents' sign-in).
+        if (!sessionStorage.getItem('speech-entry-reloaded')) { sessionStorage.setItem('speech-entry-reloaded', '1'); location.reload(); }
+    }
 
     const ENDED = 'The child’s account has ended. Contact the therapist to renew it.';
     const expired = child => !!child?.until && Date.parse(child.until) < Date.now();
@@ -104,7 +158,7 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         const entry = read(); if (entry?.mode !== 'parent') return;
         const latest = children.find(child => child.id === entry.child.id); if (!latest) return;
         const wasLocked = expired(entry.child) || !(entry.child.apps || []).includes(HOME);
-        entry.child = { ...entry.child, name: latest.name, apps: latest.apps || [], until: latest.until || null }; write(entry);
+        entry.child = { ...entry.child, name: latest.name, apps: latest.apps || [], until: latest.until || null, gender: latest.gender || '', birth: latest.birth || '', group: latest.group || '' }; write(entry);
         if (wasLocked && !expired(entry.child) && entry.child.apps.includes(HOME)) location.reload();
         else if (!wasLocked && (expired(entry.child) || !entry.child.apps.includes(HOME))) open(false);
     }
@@ -153,7 +207,7 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         if (!document.getElementById('speech-welcome-style')) { const tag = document.createElement('style'); tag.id = 'speech-welcome-style'; tag.textContent = WELCOME_CSS; document.head.append(tag); }
         const box = document.createElement('dialog'); box.className = 'speech-welcome'; box.dir = 'ltr'; box.setAttribute('aria-labelledby', 'speech-welcome-title');
         const src = logo(), until = child.until ? new Intl.DateTimeFormat('en-GB').format(new Date(child.until)) : '';
-        const colors = ['#f59e0b', '#22c55e', '#38bdf8', '#f472b6', '#a78bfa', '#facc15', '#fb7185', '#34d399'];
+        const colors = ['#0ea5e9', '#22c55e', '#38bdf8', '#f472b6', '#a78bfa', '#2dd4bf', '#fb7185', '#34d399'];
         const dots = colors.concat(colors).map((c, i) => { const a = i / 16 * Math.PI * 2, r = 110 + (i % 2) * 40; return `<i style="background:${c};--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
         box.innerHTML = `<div class="speech-welcome-dots" aria-hidden="true">${dots}</div>${src ? `<img src="${src}" alt="">` : ''}<h2 id="speech-welcome-title">Welcome!</h2>
             <p class="speech-welcome-who">I’m Ahmad Ghanem, speech-language pathologist.</p><p>I’m so happy to work with <bdi>${escape(child.name)}</bdi>. I hope you enjoy every session.</p>
@@ -167,10 +221,12 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
     function relock() { localStorage.removeItem(ENTRY_KEY); document.body.classList.remove('speech-parent'); location.reload(); }
 
     function init() {
+        style();
         if (root.SuiteAccounts) root.SuiteAccounts.only = only;
         const entry = read();
         if (!entry) lock();
         else if (entry.mode === 'parent') open(false);
+        else if (entry.mode === 'therapist') followHub();
     }
     root.SpeechEntry = { lock, relock, read, refresh, validCode, checkDigit };
     if (typeof document === 'undefined') return;

@@ -177,6 +177,11 @@ const STRINGS = [
   ['تعذّر الربط. تحقق من الاتصال والرمز.', 'Could not link. Check the connection and the code.'],
   ['قفل التطبيق (شاشة الدخول)', 'Lock the app (start screen)'],
   // speech-entry.js and the name field the parents' mode hides
+  ['اكتبوا اسم الطفل ورقمه كما وصلكم من المعالج.', 'Type the child’s name and number as the therapist sent them.'],
+  ['placeholder="رمز المعالج" aria-label="رمز المعالج"', 'placeholder="Therapist code" aria-label="Therapist code"'],
+  ["'الرمز غير صحيح.'", "'Wrong code.'"],
+  ['إظهار أطفال العيادة', 'Show the clinic’s children'],
+  ["'سجّل الدخول بحساب العيادة مرة واحدة على هذا الجهاز'", "'Sign in with the clinic account once on this device'"],
   ['placeholder="اسم الطفل" aria-label="اسم الطفل"', 'placeholder="Child’s name" aria-label="Child’s name"'],
   ['placeholder="اسم الطفل"', 'placeholder="Child’s name"'],
   ['placeholder="رقم الطفل" aria-label="رقم الطفل"', 'placeholder="Child number" aria-label="Child number"'],
