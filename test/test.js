@@ -19,7 +19,7 @@
   const ipa = id => `/${T.IPA[id]}/`;
   const label = id => T.BLENDS.includes(id) ? T.NAMES[id] : `${T.display(id)} ${ipa(id)}`;
   let toastTimer = 0;
-  function toast(text) { const box = $('toast'); box.textContent = text; box.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, 2600); }
+  function toast(text, stay = 2600) { const box = $('toast'); box.textContent = text; box.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, stay); }
 
   /* ---------- The child and their tests ---------- */
   const child = () => Children.active();
@@ -30,17 +30,29 @@
     if (i < 0) list.push(test); else list[i] = test;
     write(data);
     try { window.ArticulationClinic?.summarize?.(test.child); } catch {}
+    dispatchEvent(new CustomEvent('english-test-saved', { detail: test }));
   }
   let current = null, index = 0;
 
+  /* Dates are typed as day, month, year; the hidden field keeps them as YYYY-MM-DD, or empty when they are not a real date. */
+  const boxes = id => [...document.querySelectorAll(`.dmy[data-for="${id}"] label input`)];
+  function setDate(id, iso) { $(id).value = iso || ''; const [y, m, d] = (iso || '').split('-'); boxes(id).forEach((box, i) => { box.value = [d, m, y][i] ? String(Number([d, m, y][i])) : ''; }); }
+  document.querySelectorAll('.dmy').forEach(set => set.addEventListener('input', event => {
+    const all = boxes(set.dataset.for), [d, m, y] = all.map(box => box.value.replace(/\D/g, '')), date = new Date(Number(y), Number(m) - 1, Number(d), 12);
+    const real = y.length === 4 && date.getMonth() === Number(m) - 1 && date.getDate() === Number(d);
+    $(set.dataset.for).value = real ? T.today(date) : ''; set.classList.toggle('wrong', !real && all.every(box => box.value) && y.length === 4);
+    const at = all.indexOf(event.target); if (at < 2 && event.target.value.length === 2) all[at + 1].focus();
+  }));
+  let filledFor = null;
   function drawStart() {
     const kid = child();
     $('child-name').textContent = kid ? kid.name : 'No child chosen';
     $('choose-child').textContent = kid ? 'Change child' : 'Choose a child';
     $('begin').disabled = !kid;
-    $('f-date').value ||= today();
+    if (!$('f-date').value) setDate('f-date', today());
+    if (filledFor !== (kid?.id || '')) { filledFor = kid?.id || ''; setDate('f-birth', ''); }
     const last = kid ? testsOf(kid.id).at(-1) : null;
-    if (last && !$('f-birth').value) $('f-birth').value = last.birth || '';
+    if (kid && !$('f-birth').value) setDate('f-birth', last?.birth || window.SuiteChild?.of(kid.name).birth || '');
     if (last && !$('f-examiner').value) $('f-examiner').value = last.examiner || '';
     $('count-words').textContent = items.filter(i => i.kind === 'word').length;
     $('count-blends').textContent = items.filter(i => i.kind === 'blend').length;
@@ -89,7 +101,7 @@
     event.preventDefault();
     const kid = child(); if (!kid) { void openAccounts(); return; }
     current = { id: Date.now().toString(36), child: kid.id, created: new Date().toISOString(), date: $('f-date').value || today(), birth: $('f-birth').value || '', examiner: $('f-examiner').value.trim(), items: {}, sentences: {} };
-    saveTest(current); index = 0; showRun();
+    saveTest(current); index = 0; setDate('f-date', ''); showRun();
   });
   const firstOpen = test => { const i = steps.findIndex(step => step.type === 'sentence' ? !test.sentences[step.sentence.id]?.done : !test.items[step.item.id]); return i < 0 ? steps.length - 1 : i; };
   let mode = 'named';
@@ -180,6 +192,43 @@
   };
   const ageText = months => `${Math.floor(months / 12)};${months % 12}`;
   const valueOf = entry => !entry || entry.status === 'skip' ? null : entry.status === 'correct' ? 'ok' : entry.status === 'omission' ? 'omitted' : entry.status === 'distortion' ? 'distorted' : entry.said || 'distorted';
+  /* Right answers overall, in each place of the word, and in blends (the blends have their own line, not the beginning's). */
+  const PLACES = [['all', 'All sounds', '#22445a'], ['first', 'Beginning', '#0e7490'], ['middle', 'Middle', '#a14a0a'], ['last', 'End', '#6d4fc2'], ['blends', 'Blends', '#15803d']];
+  function counts(test) {
+    const out = Object.fromEntries(PLACES.map(([key]) => [key, { scored: 0, right: 0 }]));
+    for (const item of items) {
+      const value = valueOf(test.items[item.id]); if (value === null) continue;
+      for (const key of ['all', item.kind === 'blend' ? 'blends' : item.zone]) { out[key].scored++; if (value === 'ok') out[key].right++; }
+    }
+    return out;
+  }
+  const percent = s => s.scored ? Math.round(s.right / s.scored * 100) : null;
+  /* This test's bars, with the test before it under each one; then a line for each place over all the tests. */
+  function charts(test) {
+    const all = testsOf(test.child).filter(entry => counts(entry).all.scored).sort((a, b) => a.date.localeCompare(b.date) || a.created.localeCompare(b.created));
+    const now = counts(test), old = all[all.findIndex(entry => entry.id === test.id) - 1], before = old && counts(old);
+    if (!now.all.scored) return '';
+    const bar = (value, color, cls) => `<span class="track-bar ${cls}"><i style="width:${value}%;background:${color}"></i></span><b>${value}%</b>`;
+    const bars = PLACES.filter(([key]) => now[key].scored).map(([key, name, color]) => {
+      const past = before && percent(before[key]);
+      return `<div class="place" role="img" aria-label="${name}: ${percent(now[key])}%${past != null ? `, before ${past}%` : ''}"><span class="place-name">${name}</span><span class="place-bars"><span class="pair">${bar(percent(now[key]), color, '')}</span>${past != null ? `<span class="pair before">${bar(past, '#a9b9c6', '')}</span>` : ''}</span></div>`;
+    }).join('');
+    const key = before ? `<p class="chart-key"><span><i style="background:#0e7490"></i>This test</span><span><i style="background:#a9b9c6"></i>${formatDate(old.date)}</span></p>` : '';
+    return `<section class="card"><h2>Right answers by place</h2>${key}<div class="places">${bars}</div></section>${all.length > 1 ? lines(all) : ''}`;
+  }
+  function lines(all) {
+    const W = innerWidth < 600 ? 340 : 640, H = 240, m = { l: 34, r: 16, t: 12, b: 28 }, x = i => m.l + i / (all.length - 1) * (W - m.l - m.r), y = v => m.t + (1 - v / 100) * (H - m.t - m.b);
+    const day = iso => iso.split('-').reverse().map(Number).join('/'), text = (tx, ty, anchor, value, extra = '') => `<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="12" fill="#5c7285" ${extra}>${value}</text>`;
+    const data = PLACES.map(([key, name, color]) => ({ name, color, points: all.map((test, i) => [i, percent(counts(test)[key])]).filter(p => p[1] !== null) })).filter(s => s.points.length);
+    const step = Math.ceil(all.length / (W < 600 ? 4 : 8));
+    const svg = [0, 50, 100].map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e6edf2"/>${text(m.l - 6, y(v) + 4, 'end', v)}`).join('')
+      + `<line x1="${m.l}" x2="${W - m.r}" y1="${y(80)}" y2="${y(80)}" stroke="#7c8e9c" stroke-dasharray="4 4"/>${text(m.l - 6, y(80) + 4, 'end', 80, 'font-weight="700"')}`
+      + all.map((test, i) => (all.length - 1 - i) % step ? '' : text(x(i), H - 8, i === all.length - 1 ? 'end' : i ? 'middle' : 'start', day(test.date))).join('')
+      + data.map(s => `<polyline points="${s.points.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.name === 'All sounds' ? 3.5 : 2}" stroke-linejoin="round" stroke-linecap="round"/>${s.points.map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${s.color}" stroke="#fff" stroke-width="2"><title>${s.name} ${day(all[i].date)}: ${v}%</title></circle>`).join('')}`).join('');
+    return `<section class="card"><h2>Right answers over the tests</h2><svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="Right answers over ${all.length} tests">${svg}</svg>
+      <p class="chart-key">${data.map(s => `<span><i style="background:${s.color}"></i>${s.name} <b>${s.points.at(-1)[1]}%</b></span>`).join('')}</p>
+      <table class="sr-table"><caption>Right answers over the tests</caption><thead><tr><th>Place</th>${all.map(test => `<th>${day(test.date)}</th>`).join('')}</tr></thead><tbody>${PLACES.map(([key, name]) => `<tr><th>${name}</th>${all.map(test => `<td>${percent(counts(test)[key]) ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
+  }
   /* The hand-over shape for the plan engine: each sound with initial, medial and final. A blend group's value is its
      first error (or ok when every word was right). */
   function handover(test) {
@@ -220,6 +269,7 @@
         <div class="stat"><b>${errorSounds.length}</b><span>Sounds in error</span></div>
         <div class="stat"><b>${patterns.length}</b><span>Error patterns</span></div></div>
         ${imitated ? `<p class="r-note">${imitated} of ${scored.length} words were said after the model, not named.</p>` : ''}</section>
+      ${charts(test)}
       <section class="card"><h2>Sounds in words</h2>
         <table class="matrix"><thead><tr><th>Sound</th><th>Beginning</th><th>Middle</th><th>End</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">Nothing scored yet.</td></tr>'}</tbody></table></section>
       <section class="card"><h2>Error patterns</h2>${patterns.length ? patterns.map(p => `<div class="pattern"><b>${p.name}</b><small>${p.examples.join(' · ')}</small></div>`).join('') : '<p class="muted">No pattern is shared by two errors or more.</p>'}
@@ -243,6 +293,8 @@
   };
 
   window.addEventListener('storage', event => { if (event.key === Children.KEY) { Children.reload(); if (!$('start').hidden) drawStart(); } });
+  /* For the clinic link (clinic-link.js). */
+  window.SpeechSoundTest = { items, AGE, toast, counts, handover, ageOf, start(birth) { if (!document.querySelector('dialog[open]:not(#accounts)')) { $('accounts').close(); drawStart(); if (birth && !$('f-birth').value) setDate('f-birth', String(birth).slice(0, 10)); } } };
   drawStart();
-  if (!child()) void openAccounts();
+  if (!child() && !new URLSearchParams(location.search).get('case')) void openAccounts();
 })();

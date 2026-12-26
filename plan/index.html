@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
 <link rel="stylesheet" href="../assets/accounts.css"><link rel="stylesheet" href="../assets/parent-gate.css"><link rel="stylesheet" href="plan.css">
 <script src="../assets/children.js" defer></script><script src="../assets/parent-gate.js" defer></script><script src="../assets/accounts.en.js" data-app="english-artic" defer></script>
-<script src="../assets/therapy.js" defer></script><script src="../assets/results.js" defer></script><script src="../assets/clinic.js" defer></script><script src="../assets/intervention-goals.js" defer></script><script src="../assets/intervention.en.js" defer></script><script src="../assets/speech-sync.en.js" data-app="english-artic" defer></script><script src="../assets/speech-entry.en.js" data-app="english-artic" defer></script><script src="../assets/nav.js" defer></script><script src="plan.js" defer></script>
+<script src="../assets/therapy.js" defer></script><script src="../assets/plan-sync.js" defer></script><script src="../assets/results.js" defer></script><script src="../assets/clinic.js" defer></script><script src="../assets/intervention-goals.js" defer></script><script src="../assets/intervention.en.js" defer></script><script src="../assets/speech-sync.en.js" data-app="english-artic" defer></script><script src="../assets/speech-entry.en.js" data-app="english-artic" defer></script><script src="../assets/nav.js" defer></script><script src="plan.js" defer></script>
 <link rel="stylesheet" href="../assets/nav.css"><link rel="stylesheet" href="../assets/intervention.css"><link rel="stylesheet" href="../assets/clinic.css">
 </head><body>
 <header class="bar">
@@ -16,7 +16,6 @@
  <span class="bar-tools">
   <a class="icon" href="../reports/index.html" aria-label="Reports" title="Reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m6 7H2"/></svg></a>
   <button id="print" class="icon" type="button" aria-label="Print / Save PDF" title="Print / Save PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3v-7h18v7h-3M7 14h10v7H7Z"/></svg></button>
-  <button id="therapist" class="icon" type="button" aria-label="Therapist mode" title="Therapist mode" aria-pressed="false"></button>
  </span>
 </header>
 <main>
@@ -66,14 +65,6 @@
  </div>
 </main>
 
-<dialog id="gate" class="sheet" aria-labelledby="gate-title">
- <form id="gate-form" method="dialog">
-  <h2 id="gate-title">Therapist mode</h2>
-  <label for="gate-code">Code</label><input id="gate-code" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
-  <p id="gate-error" class="error" role="alert" hidden>Wrong code.</p>
-  <div class="row"><button type="button" id="gate-cancel">Cancel</button><button class="primary" type="submit">Open</button></div>
- </form>
-</dialog>
 <dialog id="confirm" class="sheet" aria-labelledby="confirm-title">
  <h2 id="confirm-title">Delete the plan?</h2><p>The child’s progress in the parts stays, and every part opens.</p>
  <div class="row"><button type="button" id="confirm-no">Cancel</button><button type="button" id="confirm-yes" class="danger">Delete</button></div>

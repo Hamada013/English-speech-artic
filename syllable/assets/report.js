@@ -6,13 +6,13 @@ window.ArticulationReport = (() => {
   /* Colours follow the word position everywhere and never change with what is shown. */
   const COLORS = { cv: '#2a78d6', vc: '#eb6834', vcv: '#1baf7a' }, SOUND_COLOR = '#6250d6';
   const INK = '#22445a', MUTED = '#5c7285', FONT = 'system-ui,-apple-system,Segoe UI,Tahoma,Arial,sans-serif';
-  const STATES = { done: ['Goal reached', '#0ca30c'], close: ['Close to the goal', '#fab219'], working: ['Practising', '#fab219'], low: ['Needs practice', '#d03b3b'], none: ['Not started', '#c3c2b7'] };
+  const STATES = { done: ['Goal reached', '#0ca30c'], close: ['Close to the goal', '#2f9fd0'], working: ['Practising', '#2f9fd0'], low: ['Needs practice', '#d03b3b'], none: ['Not started', '#c3c2b7'] };
   const SVG = 'http://www.w3.org/2000/svg';
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const svgEl = (tag, attrs = {}) => { const node = document.createElementNS(SVG, tag); Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value)); return node; };
   /* Chart text carries its own styling so it survives being drawn into the PDF. */
   const label = (attrs, value, bold) => { const node = svgEl('text', { 'font-family': FONT, 'font-size': bold ? 12 : 11, 'font-weight': bold ? 700 : 400, fill: bold ? INK : MUTED, stroke: 'none', ...attrs }); node.textContent = value; return node; };
-  const dateOf = iso => new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'numeric' });
+  const dateOf = iso => { const d = new Date(iso); return `${d.getDate()}/${d.getMonth() + 1}`; };
   const stateOf = (percent, reached) => (percent === null ? 'none' : reached ? 'done' : percent >= Plan.TARGET ? 'close' : percent >= 50 ? 'working' : 'low');
 
   /* The latest session of a position: the ten words added up and averaged. */
@@ -138,7 +138,7 @@ window.ArticulationReport = (() => {
   const RESULTS_KEY = 'english-artic-syllable-results-v1';
   /* Colours follow the source everywhere (checked for colour-blind separation); outcomes use the status colours. */
   const SOURCES = { game: ['Play', '#6250d6'], production: ['Production test', '#d9762b'], listening: ['Listening test', '#0f9fb5'] };
-  const OUTCOMES = [['right', 'Right', '#0ca30c'], ['partial', 'Nearly', '#fab219'], ['wrong', 'Not yet', '#d03b3b']];
+  const OUTCOMES = [['right', 'Right', '#0ca30c'], ['partial', 'Nearly', '#2f9fd0'], ['wrong', 'Not yet', '#d03b3b']];
   const TYPES = Data.positions.map(position => position.id);
   const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
   function testSessions(child) {
@@ -274,7 +274,7 @@ window.ArticulationReport = (() => {
     await document.fonts?.ready;
     const stage = el('article', 'rp-doc rp-pdf'), head = el('header', 'rp-pdf-head'), today = new Date();
     stage.dir = 'ltr';
-    head.append(el('h1', '', 'Syllables report'), el('p', '', `${child.name} — ${today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`));
+    head.append(el('h1', '', 'Syllables report'), el('p', '', `${child.name} — ${`${today.getDate()}/${today.getMonth() + 1}/${today.getFullYear()}`}`));
     stage.append(head);
     document.body.append(stage);
     try {

@@ -197,6 +197,11 @@ const STRINGS = [
   ['رمز المعالج غير صحيح.', 'Wrong therapist code.'],
   ['انتهت مدة حساب الطفل. تواصل مع المعالج لإعادة التفعيل.', 'The child’s account has ended. Contact the therapist to renew it.'],
   ['هذا التطبيق غير مفعّل لطفلك. اطلب من المعالج إضافته.', 'This app is not turned on for your child. Ask the therapist to add it.'],
+  // suite-footer.js
+  ["label: 'الأنشطة'", "label: 'Activities'"], ["label: 'الطفل'", "label: 'Child'"],
+  ["'المعالج: مفتوح'", "'Therapist: open'"], ["'المعالج: مقفل'", "'Therapist: locked'"], ["'أدوات المعالج'", "'Therapist tools'"], ["'قفل وضع المعالج'", "'Lock therapist mode'"],
+  ["days.toLocaleString('ar-EG')", 'days'], ['`الرئيسية · ${', '`Home · ${'], ['} أيام متتالية`', '} days in a row`'], ["'الرئيسية'", "'Home'"], ["'المعالج'", "'Therapist'"], ["'التنقل'", "'Navigation'"],
+  ['aria-label="واتساب +963 988 451 245" title="واتساب"', 'aria-label="WhatsApp +963 988 451 245" title="WhatsApp"'], ['aria-label="الموقع ahmadghanem-slp.pages.dev" title="الموقع"', 'aria-label="Website ahmadghanem-slp.pages.dev" title="Website"'],
   // Shared words last
   ['aria-label="إغلاق" title="إغلاق"', 'aria-label="Close" title="Close"'], ["'إغلاق'", "'Close'"], ['>إغلاق<', '>Close<'],
   ['>دخول<', '>Enter<'], ["'دخول'", "'Enter'"], ['>إلغاء<', '>Cancel<'], ["'إلغاء'", "'Cancel'"],

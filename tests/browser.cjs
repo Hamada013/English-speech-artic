@@ -38,7 +38,7 @@ server.listen(0, async () => {
 
   // The test: score every word (a few errors), skip the sentences, see the results, make the plan.
   await open('test/index.html');
-  await page.fill('#f-birth', '2021-05-10');
+  for (const [i, v] of ['10', '5', '2021'].entries()) await page.locator('.dmy[data-for="f-birth"] input:not([type=hidden])').nth(i).fill(v);
   await page.click('#begin');
   const wrong = { 'k-first': 't', 'k-middle': 't', 'g-first': 'd', 'g-last': 'd', 'r-first': 'w', 'r-middle': 'w' };
   for (let n = 0; n < 90 && await page.isVisible('#scores'); n++) {
