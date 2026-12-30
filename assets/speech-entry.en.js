@@ -54,7 +54,7 @@
 .speech-entry .speech-entry-hello{margin:-6px 0 4px;font-size:18px;line-height:1.7;color:#35566b}
 .speech-entry [data-therapist]{min-height:48px;margin:6px auto 0;padding:0 20px;font-size:16px;border-radius:999px}
 .speech-entry [data-therapist-box]{display:grid;gap:10px;padding:14px;border-radius:20px;background:#fff;border:2px dashed #cfe0ea}
-.speech-entry [data-therapist-box][hidden]{display:none}
+.speech-entry [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.speech-entry form>*{animation:speech-entry-up .45s cubic-bezier(.2,.8,.3,1) both}.speech-entry form>:nth-child(2){animation-delay:.06s}.speech-entry form>:nth-child(3){animation-delay:.12s}.speech-entry form>:nth-child(4){animation-delay:.18s}.speech-entry form>:nth-child(5){animation-delay:.24s}.speech-entry form>:nth-child(n+6){animation-delay:.3s}.speech-entry-logo{animation:speech-entry-pop .6s cubic-bezier(.2,.9,.3,1.3) both!important}}
 @keyframes speech-entry-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes speech-entry-pop{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
@@ -81,30 +81,28 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         document.body.append(screen); closeOthers(); screen.showModal(); return screen;
     }
     function lock(message = '') {
-        frame(`<p class="speech-entry-hello">Welcome! Open the link Ahmad Ghanem sent you, and everything opens by itself.</p>
-            <input data-link autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="300" placeholder="Or paste the link here" aria-label="The link the therapist sent">
-            <button type="submit" data-enter>Enter</button>
+        frame(`<p class="speech-entry-hello">Welcome! Open the link SLP. Ahmad Ghanem sent you, and everything opens by itself.</p>
+            <button type="submit" data-enter hidden>Try again</button><a data-write href="${WHATSAPP}" target="_blank" rel="noopener">Ask for the link</a>
             <p role="alert">${message}</p>
             ${familyDevice() ? '' : `<button type="button" data-therapist aria-expanded="false">${LOCK}Therapist</button>
             <div data-therapist-box hidden><input data-key type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Therapist code" aria-label="Therapist code"></div>`}`);
-        const form = screen.querySelector('form'), alert = screen.querySelector('[role=alert]'), enter = screen.querySelector('[data-enter]'), box = screen.querySelector('[data-link]');
-        // The therapist types 013 here on any device, or uses the «المعالج» button.
-        box.oninput = () => { if (digits(box.value) === CODE && box.value.trim().length <= 3) asTherapist(); };
+        const form = screen.querySelector('form'), alert = screen.querySelector('[role=alert]'), enter = screen.querySelector('[data-enter]'), ask = screen.querySelector('[data-write]');
+        // Nothing to type for the family (30/12/2026): the link signs in by itself. Without one, a button asks for it.
+        const code = pending; pending = '';
         const therapistButton = screen.querySelector('[data-therapist]'), therapistBox = screen.querySelector('[data-therapist-box]'), key = screen.querySelector('[data-key]');
         if (therapistButton) therapistButton.onclick = () => { therapistBox.hidden = !therapistBox.hidden; therapistButton.setAttribute('aria-expanded', String(!therapistBox.hidden)); if (!therapistBox.hidden) key.focus(); };
         if (key) key.oninput = () => { if (digits(key.value) === CODE) asTherapist(); else if (digits(key.value).length >= 3) { alert.textContent = 'Wrong code.'; key.value = ''; } };
         form.onsubmit = async event => {
             event.preventDefault(); alert.textContent = '';
-            const code = keyIn(box.value);
-            if (!code) { alert.textContent = 'Paste the whole link as it was sent to you.'; box.focus(); return; }
+            if (!code) return;
+            enter.hidden = false; ask.hidden = true;
             if (!navigator.onLine) { alert.textContent = 'The first sign-in needs the internet.'; return; }
             enter.disabled = true; enter.textContent = 'Signing in…';
             try { await signIn(code); }
-            catch (error) { alert.textContent = /^(This|The|No|Could|Check|Wrong) /.test(error?.message || '') ? error.message : 'Could not sign in. Please try again.'; enter.disabled = false; enter.textContent = 'Enter'; }
+            catch (error) { alert.textContent = /^(This|The|No|Could|Check|Wrong) /.test(error?.message || '') ? error.message : 'Could not sign in. Please try again.'; enter.disabled = false; enter.textContent = 'Try again'; ask.hidden = false; }
         };
         // The private link: this app's own address (#k=…), or the one the board on this device was opened with.
-        const code = pending; pending = '';
-        if (code) { box.value = code; form.requestSubmit(); }
+        if (code) form.requestSubmit();
     }
     let pending = '';
     const entryOf = child => ({ mode: 'parent', child: { id: child.id, name: child.name, code: child.code, apps: child.apps || [], locked: child.locked || [], paused: !!child.paused, until: child.until || null, gender: child.gender || '', birth: child.birth || '', group: child.group || '' } });
@@ -117,9 +115,9 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
     }
     // «مقفل الآن»: nothing to type. It looks again by itself every 20 seconds, and when the app comes back to the screen.
     const SHUT = {
-        paused: ['Locked for now', 'Ahmad Ghanem has locked the apps for a while. Everything you practised is saved, and they open by themselves when they are turned on again.'],
-        app: ['This app is locked for now', 'Ahmad Ghanem will open it when its time comes in your child’s plan. Your other apps work.'],
-        ended: ['The account has ended', 'Write to Ahmad Ghanem to renew it. Everything you practised is saved.']
+        paused: ['Locked for now', 'SLP. Ahmad Ghanem has locked the apps for a while. Everything you practised is saved, and they open by themselves when they are turned on again.'],
+        app: ['This app is locked for now', 'SLP. Ahmad Ghanem will open it when its time comes in your child’s plan. Your other apps work.'],
+        ended: ['The account has ended', 'Write to SLP. Ahmad Ghanem to renew it. Everything you practised is saved.']
     };
     const shutReason = child => child.paused || child.refused ? 'paused' : expired(child) ? 'ended' : !(child.apps || []).includes(HOME) ? 'app' : '';
     let looking = 0;
@@ -127,12 +125,10 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         if (screen?.dataset.shut === reason) return;
         const [head, text] = SHUT[reason];
         frame(`<span class="speech-entry-shut" aria-hidden="true">${LOCK}</span><p class="speech-entry-hello">${text}</p>
-            <a data-write href="${WHATSAPP}" target="_blank" rel="noopener">WhatsApp</a><button type="button" data-again>Try again</button><p role="status"></p>
-            <button type="button" data-other>I have another link</button>`, head);
+            <a data-write href="${WHATSAPP}" target="_blank" rel="noopener">WhatsApp</a><button type="button" data-again>Try again</button><p role="status"></p>`, head);
         screen.dataset.shut = reason; document.querySelectorAll('audio,video').forEach(media => media.pause());
         const again = screen.querySelector('[data-again]'), say = screen.querySelector('[role=status]');
         again.onclick = async () => { again.disabled = true; say.textContent = ''; await root.SpeechSync?.run?.(); if (again.isConnected) { again.disabled = false; say.textContent = navigator.onLine ? 'It is still locked.' : 'No internet connection.'; } };
-        screen.querySelector('[data-other]').onclick = () => lock();
         clearInterval(looking); looking = setInterval(() => { if (!screen?.dataset.shut) { clearInterval(looking); return; } if (document.visibilityState === 'visible' && navigator.onLine) root.SpeechSync?.run?.(); }, 20000);
     }
     // While locked, any other window the app opens (e.g. «حسابات الأطفال» on first start) is closed again.
@@ -225,7 +221,7 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         const colors = ['#0ea5e9', '#22c55e', '#38bdf8', '#f472b6', '#a78bfa', '#2dd4bf', '#fb7185', '#34d399'];
         const dots = colors.concat(colors).map((c, i) => { const a = i / 16 * Math.PI * 2, r = 110 + (i % 2) * 40; return `<i style="background:${c};--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
         box.innerHTML = `<div class="speech-welcome-dots" aria-hidden="true">${dots}</div>${src ? `<img src="${src}" alt="">` : ''}<h2 id="speech-welcome-title">Welcome!</h2>
-            <p class="speech-welcome-who">I’m Ahmad Ghanem, speech-language pathologist.</p><p>I’m so happy to work with <bdi>${escape(child.name)}</bdi>. I hope you enjoy every session.</p>
+            <p class="speech-welcome-who">I’m SLP. Ahmad Ghanem.</p><p>I’m so happy to work with <bdi>${escape(child.name)}</bdi>. I hope you enjoy every session.</p>
             ${until ? `<p class="speech-welcome-until">The account is valid until:</p><p><span class="speech-welcome-date">${until}</span></p>` : ''}<button type="button">Let’s start</button>`;
         box.querySelector('button').onclick = () => { box.close(); box.remove(); };
         box.addEventListener('cancel', () => box.remove());
