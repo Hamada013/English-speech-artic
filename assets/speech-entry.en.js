@@ -15,11 +15,15 @@
  *   app then opens on that child (shared storage on this site, or #hub=<name>&at=<time>&apps=<ids> on the app's address
  *   when the app runs on its own). The child must be turned on for the app; a later switch inside the app still works.
  * - A family's device (assets/suite-child.js): the start screen has no «المعالج» button, and the apps show nothing of
- *   the therapist. */
+ *   the therapist.
+ * - A specialist's device (2026-12-31): a colleague opens their own link on the specialists' portal (apps/pro/). The
+ *   portal keeps { mode: 'specialist', specialist: { id, name, apps, agreed, paused, until… } } here; every app chosen for
+ *   them then opens straight away, as the therapist sees it, on the child picked in the portal. Locked, ended, not agreed
+ *   yet, or an app that was not chosen: a screen says so. */
 ((root) => {
     'use strict';
     const HOME = root.document?.currentScript?.dataset.app || '', ENTRY_KEY = 'speech-entry-v1', LINK_KEY = 'speech-entry-key-v1', CODE = '013';
-    const WHATSAPP = 'https://wa.me/963988451245';
+    const WHATSAPP = 'https://wa.me/963988451245', PORTAL = 'https://hamada013.github.io/apps/pro/', KIDS_KEY = 'speech-pro-children-v1';
     // The key in a private link, or typed on its own: 12 letters and digits (no 0/O, 1/I/L).
     const keyIn = text => (/(?:^|[#&?]k=)([A-HJ-NP-Z2-9]{12})(?![A-Za-z0-9])/i.exec(String(text || '').trim()) || [])[1]?.toUpperCase() || '';
     const read = () => { try { return JSON.parse(localStorage.getItem(ENTRY_KEY)); } catch { return null; } };
@@ -117,15 +121,25 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
     const SHUT = {
         paused: ['Locked for now', 'SLP. Ahmad Ghanem has locked the apps for a while. Everything you practised is saved, and they open by themselves when they are turned on again.'],
         app: ['This app is locked for now', 'SLP. Ahmad Ghanem will open it when its time comes in your child’s plan. Your other apps work.'],
-        ended: ['The account has ended', 'Write to SLP. Ahmad Ghanem to renew it. Everything you practised is saved.']
+        ended: ['The account has ended', 'Write to SLP. Ahmad Ghanem to renew it. Everything you practised is saved.'],
+        proPaused: ['The portal is locked for now', 'SLP. Ahmad Ghanem switched the access off for a while. Your cases are kept.'],
+        proEnded: ['The portal has ended', 'Write to SLP. Ahmad Ghanem to renew it. Your cases are kept.'],
+        proGone: ['This link no longer works', 'Ask SLP. Ahmad Ghanem for a new link. Your cases are kept.'],
+        proAsk: ['The apps are locked', 'They open after you accept the message in the portal.'],
+        proApp: ['This app is locked for now', 'SLP. Ahmad Ghanem opens it from his board.'],
+        proTest: ['This test is locked for now', 'SLP. Ahmad Ghanem opens it from his board.'],
+        proPick: ['Who is practising now?', 'Choose the child in the portal, then open the app from there.']
     };
+    // The articulation tests are assessments: they open by the owner's list of assessments, not by the list of apps.
+    const TEST = /\/test\//.test(root.location?.pathname || '') ? { articulation: 'articulation-test', 'english-artic': 'english-articulation-test' }[HOME] || '' : '';
+    const proReason = who => who.refused ? 'proGone' : who.paused ? 'proPaused' : expired(who) ? 'proEnded' : !who.agreed ? 'proAsk' : TEST ? (who.assess && (who.forms || []).includes(TEST) ? '' : 'proTest') : !(who.apps || []).includes(HOME) ? 'proApp' : '';
     const shutReason = child => child.paused || child.refused ? 'paused' : expired(child) ? 'ended' : !(child.apps || []).includes(HOME) ? 'app' : '';
     let looking = 0;
     function shut(reason) {
         if (screen?.dataset.shut === reason) return;
         const [head, text] = SHUT[reason];
         frame(`<span class="speech-entry-shut" aria-hidden="true">${LOCK}</span><p class="speech-entry-hello">${text}</p>
-            <a data-write href="${WHATSAPP}" target="_blank" rel="noopener">WhatsApp</a><button type="button" data-again>Try again</button><p role="status"></p>`, head);
+            ${reason.startsWith('pro') ? `<a data-write href="${PORTAL}">The portal</a>` : `<a data-write href="${WHATSAPP}" target="_blank" rel="noopener">WhatsApp</a>`}<button type="button" data-again ${reason === 'proPick' ? 'hidden' : ''}>Try again</button><p role="status"></p>`, head);
         screen.dataset.shut = reason; document.querySelectorAll('audio,video').forEach(media => media.pause());
         const again = screen.querySelector('[data-again]'), say = screen.querySelector('[role=status]');
         again.onclick = async () => { again.disabled = true; say.textContent = ''; await root.SpeechSync?.run?.(); if (again.isConnected) { again.disabled = false; say.textContent = navigator.onLine ? 'It is still locked.' : 'No internet connection.'; } };
@@ -134,7 +148,7 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
     // While locked, any other window the app opens (e.g. «حسابات الأطفال» on first start) is closed again.
     function closeOthers() { document.querySelectorAll('dialog[open]').forEach(other => { if (other !== screen) other.close(); }); }
     new MutationObserver(() => { if (screen?.isConnected) closeOthers(); }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
-    function unlock() { screen?.close(); screen?.remove(); screen = null; if (read()?.mode === 'therapist') followHub(); }
+    function unlock() { screen?.close(); screen?.remove(); screen = null; if (['therapist', 'specialist'].includes(read()?.mode)) followHub(); }
 
     // ---- «عيادتي»: open the child the therapist chose there ----
     const HUB_KEY = 'speech-hub-child-v1';
@@ -154,6 +168,7 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         if (last === String(choice.at)) { sessionStorage.removeItem('speech-entry-reloaded'); return; }
         try { localStorage.setItem(seen, String(choice.at)); } catch {}
         if (choice.apps && !choice.apps.includes(HOME)) return;
+        if (choice.id) root.SpeechSync?.expect?.(choice);
         if (normalizeName(P.active?.()?.name) === normalizeName(choice.name)) return;
         P.signIn(choice.name);
         // Reload once so every screen shows the child (same guard as the parents' sign-in).
@@ -170,9 +185,27 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
     }
     // The database refuses this device: the access is off, or the link was replaced. Kept, so it holds without internet too.
     function denied() {
-        const entry = read(); if (entry?.mode !== 'parent') return;
+        const entry = read();
+        if (entry?.mode === 'specialist') { entry.specialist.refused = true; write(entry); shut('proGone'); return; }
+        if (entry?.mode !== 'parent') return;
         if (!entry.child.refused) { entry.child.refused = true; write(entry); }
         shut(entry.child.paused || !expired(entry.child) ? 'paused' : 'ended');
+    }
+    // ---- A specialist's device ----
+    const proKids = () => { try { return JSON.parse(localStorage.getItem(KIDS_KEY)) || []; } catch { return []; } };
+    const isProKid = child => proKids().some(kid => normalizeName(kid.name) === normalizeName(child?.name));
+    function openPro() {
+        const reason = proReason(read().specialist); if (reason) { shut(reason); return; }
+        unlock();
+        // Children are added in the portal only, so an app never opens on anybody else's account.
+        const P = progress(); if (P?.active && !isProKid(P.active())) shut('proPick');
+    }
+    /** The specialist's own document, sent by assets/speech-sync.js at the start and every minute. */
+    function refreshPro(who) {
+        const entry = read(); if (entry?.mode !== 'specialist') return;
+        const before = proReason(entry.specialist), next = { ...entry.specialist, refused: false, name: who.name, apps: who.apps || [], assess: !!who.assess, forms: who.forms || [], agreed: !!who.agreed, paused: !!who.paused, until: who.until || null }, now = proReason(next);
+        write({ mode: 'specialist', specialist: next });
+        if (before && !now) location.reload(); else if (now && now !== screen?.dataset.shut) shut(now);
     }
     // ---- Opening the parent's child ----
     // Opens (or adds) the child in this app, links it to the clinic child, then shows the app.
@@ -228,7 +261,7 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         document.body.append(box); box.showModal();
     }
     // The accounts window shows only the parent's child.
-    const only = children => { const entry = read(); return entry?.mode === 'parent' ? children.filter(child => normalizeName(child.name) === normalizeName(entry.child.name)) : children; };
+    const only = children => { const entry = read(); return entry?.mode === 'parent' ? children.filter(child => normalizeName(child.name) === normalizeName(entry.child.name)) : entry?.mode === 'specialist' ? children.filter(isProKid) : children; };
     function relock() { localStorage.removeItem(ENTRY_KEY); document.body.classList.remove('speech-parent'); location.reload(); }
 
     function init() {
@@ -236,12 +269,13 @@ body.speech-parent dialog form:has(input[placeholder="Child’s name"]),body.spe
         if (root.SuiteAccounts) root.SuiteAccounts.only = only;
         // #k=… on this app's own address: the parents' private link. The key leaves the address bar at once.
         const own = keyIn(location.hash); if (own) history.replaceState(null, '', location.pathname + location.search);
-        const entry = read(); if (own && entry?.mode !== 'therapist' && (entry?.mode !== 'parent' || localStorage.getItem(LINK_KEY) !== own)) { pending = own; lock(); return; }
+        const entry = read(); if (own && !['therapist', 'specialist'].includes(entry?.mode) && (entry?.mode !== 'parent' || localStorage.getItem(LINK_KEY) !== own)) { pending = own; lock(); return; }
         if (!entry) lock();
         else if (entry.mode === 'parent') open(false);
+        else if (entry.mode === 'specialist') openPro();
         else if (entry.mode === 'therapist') followHub();
     }
-    root.SpeechEntry = { lock, relock, read, refresh, denied, keyIn, validCode, checkDigit };
+    root.SpeechEntry = { lock, relock, read, refresh, refreshPro, denied, keyIn, validCode, checkDigit };
     if (typeof document === 'undefined') return;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })(globalThis);
