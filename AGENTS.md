@@ -1,4 +1,4 @@
-# Speech Sounds (English articulation)
+# My Artic (English articulation)
 
 This repository holds the English (General American) articulation app by Ahmad Ghanem. It must never link to or depend on the main speech website; the tools site and the speech website link here, and links only go one way.
 

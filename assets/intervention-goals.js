@@ -1,4 +1,4 @@
-/* Goal bank for the therapist's intervention plan in Speech Sounds (the shared plan window, assets/intervention.js).
+/* Goal bank for the therapist's intervention plan in My Artic (the shared plan window, assets/intervention.js).
    One plan for the whole app: the goals are the plan engine's own targets (assets/therapy.js).
    - One long-term goal per sound: the child says it right in speech. Its short-term goals are the levels the engine
      climbs: syllables, words, phrases, sentences, stories (blends start at words).
@@ -13,7 +13,7 @@
 ((root) => {
   'use strict';
   const T = () => root.ArticulationTherapy;
-  const APP = { id: 'english-artic', name: 'Speech Sounds', therapistKey: 'english-artic-therapist', unlocksLevels: true, progress: () => root.ArticulationProgress };
+  const APP = { id: 'english-artic', name: 'My Artic', therapistKey: 'english-artic-therapist', unlocksLevels: true, progress: () => root.ArticulationProgress };
   const SOURCES = {
     'asha-ssd': {
       label: 'ASHA Practice Portal: Speech Sound Disorders: Articulation and Phonology',

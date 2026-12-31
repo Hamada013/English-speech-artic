@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Speech Sounds: Words",
+  "name": "My Artic: Words",
   "short_name": "Words",
-  "description": "Speech Sounds: games where a child practises English speech sounds in words.",
+  "description": "My Artic: games where a child practises English speech sounds in words.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./index.html",

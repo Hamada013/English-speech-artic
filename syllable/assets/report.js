@@ -282,7 +282,7 @@ window.ArticulationReport = (() => {
       const scale = 2, canvas = await window.html2canvas(stage, { scale, backgroundColor: '#fff', windowWidth: 900, logging: false });
       const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
       addPages(doc, canvas, stage, scale);
-      doc.setProperties({ title: `Syllables report - ${child.name}`, creator: 'Speech Sounds' });
+      doc.setProperties({ title: `Syllables report - ${child.name}`, creator: 'My Artic' });
       doc.save(`syllables-report-${child.name.replace(/[\\/:*?"<>|]/g, '')}-${today.toISOString().slice(0, 10)}.pdf`);
     } finally { stage.remove(); }
   }

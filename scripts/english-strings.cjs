@@ -130,7 +130,7 @@ const STRINGS = [
   // child-file.js
   ["name: 'كلمة' }", "name: 'Vocabulary Builder' }"], ["name: 'جملة' }", "name: 'Sentence Builder' }"], ["name: 'مقطع' }", "name: 'Syllable Builder' }"],
   ["name: 'اتبع التعليمات' }", "name: 'Follow Directions' }"], ["name: 'أصواتي العربية' }", "name: 'My Arabic Sounds' }"], ["name: 'أصوات من حولي' }", "name: 'Sounds Around Me' }"],
-  ["name: 'تدريب النطق' }", "name: 'Arabic Articulation' }"],
+  ["name: 'نطقي' }", "name: 'Arabic Articulation' }"],
   ["{ therapist: 'المعالج', parents: 'الأهل', other: 'معالج آخر' }", "{ therapist: 'Therapist', parents: 'Parents', other: 'Another therapist' }"],
   ['`ملف-الطفل-${', '`child-file-${'],
   ['`ملف الطفل · ${file.child.name}`', '`Child file · ${file.child.name}`'],

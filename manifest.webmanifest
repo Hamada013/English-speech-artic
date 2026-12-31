@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Speech Sounds",
-  "short_name": "Speech Sounds",
-  "description": "Speech Sounds: English articulation for children, from the speech sound test to syllables, words, phrases, sentences, stories and contrast approaches, with a therapy plan and reports.",
+  "name": "My Artic",
+  "short_name": "My Artic",
+  "description": "My Artic: English articulation for children, from the speech sound test to syllables, words, phrases, sentences, stories and contrast approaches, with a therapy plan and reports.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./index.html",

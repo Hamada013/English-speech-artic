@@ -1,4 +1,4 @@
-# Speech Sounds
+# My Artic
 
 English (General American) articulation practice for children aged 3 to 6, by Ahmad Ghanem (speech and language pathology), from assessment to treatment. Built from the Arabic articulation app (`speech-sound-arctic-`) and linked to the clinic reports page like the other speech apps.
 

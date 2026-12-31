@@ -49,7 +49,7 @@ for (const part of parts) {
   fs.writeFileSync(path.join(dir, 'README.txt'), lines.join('\n') + '\n');
 }
 
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Speech Sounds: recording list</title><style>
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>My Artic: recording list</title><style>
 @page{size:A4;margin:14mm 12mm 16mm}
 *{box-sizing:border-box}body{margin:0;font:11pt/1.35 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#22445a}
 h1{margin:0 0 4px;font-size:22pt}h2{margin:0 0 6px;font-size:16pt;color:#0284c7;break-before:page}h2.first{break-before:auto}h3{margin:12px 0 4px;font-size:11.5pt;break-after:avoid}
@@ -60,7 +60,7 @@ td.file{width:24mm;font-family:ui-monospace,Menlo,monospace;font-size:9.5pt;colo
 .check{display:inline-block;width:11px;height:11px;border:1.5px solid #8aa0b6;border-radius:3px}.done{color:#2f7d57;font-weight:800}
 .summary{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}.summary div{padding:6px;border-radius:8px;background:#eef6fb;text-align:center}.summary b{display:block;font-size:14pt}
 </style></head><body>
-<h1>Speech Sounds: recording list</h1>
+<h1>My Artic: recording list</h1>
 <p class="lead">Every word, syllable, phrase, sentence and story page the app says, ${total} recordings in all${done ? ` (${done} done)` : ''}.</p>
 <div class="box"><p><b>How to record.</b> A quiet room; one clear, natural General American model per file, at a child-friendly pace; about half a second of silence before and after.</p>
 <p><b>Files.</b> Save each as .m4a (AAC) with the exact file name in the left column, in the folder named at the top of its part. Tick the box when done.</p>
@@ -78,7 +78,7 @@ if (process.argv.includes('--pdf')) (async () => {
   const browser = await pw.chromium.launch(), page = await browser.newPage();
   await page.goto('file://' + path.join(root, 'docs/recordings.html'));
   await page.pdf({ path: path.join(root, 'docs/recordings.pdf'), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>',
-    footerTemplate: '<div style="width:100%;font:8px system-ui,sans-serif;color:#8aa0b6;text-align:center">Speech Sounds · recording list · page <span class="pageNumber"></span> of <span class="totalPages"></span></div>', margin: { top: '14mm', bottom: '16mm', left: '12mm', right: '12mm' } });
+    footerTemplate: '<div style="width:100%;font:8px system-ui,sans-serif;color:#8aa0b6;text-align:center">My Artic · recording list · page <span class="pageNumber"></span> of <span class="totalPages"></span></div>', margin: { top: '14mm', bottom: '16mm', left: '12mm', right: '12mm' } });
   await browser.close();
   console.log('docs/recordings.pdf written.');
 })();
