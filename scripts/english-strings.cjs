@@ -190,7 +190,7 @@ const STRINGS = [
   ['انتهت مدة البوابة', 'The portal has ended'],
   ['راسلوا اختصاصي الكلام واللغة أحمد غانم لتجديدها. حالاتكم محفوظة.', 'Write to SLP. Ahmad Ghanem to renew it. Your cases are kept.'],
   ['هذا الرابط لم يعد يعمل', 'This link no longer works'],
-  ['أُغلق هذا الحساب', 'This account is closed'], ['أُغلقت هذه البوابة', 'This portal is closed'],
+  ['هذه نسخة غير مرخّصة', 'Please open the original app'], ['أُغلق هذا الحساب', 'This account is closed'], ['أُغلقت هذه البوابة', 'This portal is closed'],
   ['أغلق اختصاصي الكلام واللغة أحمد غانم هذا الحساب، وأُزيلت بياناته من هذا الجهاز. إن كان عندكم سؤال فراسلوه.', 'SLP. Ahmad Ghanem has closed this account, and its data was removed from this device. If you have a question, please write.'],
   ['أغلق اختصاصي الكلام واللغة أحمد غانم هذه البوابة، وأُزيلت بياناتها من هذا الجهاز. إن كان عندكم سؤال فراسلوه.', 'SLP. Ahmad Ghanem has closed this portal, and its data was removed from this device. If you have a question, please write.'],
   ['اطلبوا رابطاً جديداً من اختصاصي الكلام واللغة أحمد غانم. حالاتكم محفوظة.', 'Ask SLP. Ahmad Ghanem for a new link. Your cases are kept.'],
