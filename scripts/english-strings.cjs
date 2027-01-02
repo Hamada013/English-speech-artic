@@ -199,7 +199,7 @@ const STRINGS = [
   ['يفتحه اختصاصي الكلام واللغة أحمد غانم من لوحته.', 'SLP. Ahmad Ghanem opens it from his board.'],
   ['من سيتدرّب الآن؟', 'Who is practising now?'],
   ['اختاروا الطفل في البوابة، ثم افتحوا التطبيق منها.', 'Choose the child in the portal, then open the app from there.'],
-  ['من البوابة', 'From the portal'], ["'من العيادة'", "'From the clinic'"],
+  ['تحقق من الإنترنت وأعد المحاولة', 'Check the internet and try again'], ['من البوابة', 'From the portal'], ["'من العيادة'", "'From the clinic'"],
   ['">البوابة</a>', '">The portal</a>'],
   ["'مقفل الآن'", "'Locked for now'"],
   ['أقفل اختصاصي الكلام واللغة أحمد غانم التطبيقات مؤقتاً. كل ما تدرّبتم عليه محفوظ، وستُفتح وحدها حين يعيد فتحها.', 'SLP. Ahmad Ghanem has locked the apps for a while. Everything you practised is saved, and they open by themselves when they are turned on again.'],
